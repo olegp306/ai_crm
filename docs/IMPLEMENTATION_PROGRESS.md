@@ -88,12 +88,121 @@ Estimated coverage of first four cards: 100%.
 - [x] Card 1 validation test cases
 - [x] Loop 1 L01 Lead Intake validation test cases
 - [x] Real local DB runtime setup and smoke verification
+- [x] Loop 2 L02 Bautraeger Cold Outreach deterministic validation test cases
+- [x] Loop 3 L03 Project Operations deterministic validation test cases
+- [x] Visible route-loading feedback in the app sidebar
+- [x] Environment setup checklist for local and production testing
+- [x] DB-backed Clients, Leads, and Projects list states
+- [x] Full 2026 honorar table and Chiemgau cold target seed/import
+- [x] Root env loader and Cloudflare R2-compatible object storage adapter
+- [x] OpenAI assistant runtime for action previews
+- [x] L01 web and Telegram lead intake entry points
 
 ## Current Block
 
-- [ ] Loop 2 L02 Bautraeger Cold Outreach validation test cases
+- [ ] Loop 3 L03 Project Operations UI and DB persistence
 
 Latest verification:
+
+- L01 web and Telegram lead intake:
+  - Added a shared `LeadIntakeDraft` pipeline for manual web input and Telegram-style inbound messages.
+  - Telegram paste intake now normalizes sender name, message text, message URL, email, phone, BGF, request type, address, missing data, and standardness into the same draft shape used by manual web intake.
+  - `/leads` now includes a manual `Create lead` form and a `Telegram intake` paste form; both create DB lead records through the same store.
+  - New lead IDs are allocated with the existing business ID sequence and stored with `new` or `needs_data` status depending on missing fields.
+  - `pnpm --filter @app/core test`: 16 files, 46 tests passed.
+  - `pnpm --filter @app/web test`: 17 files, 40 tests passed.
+  - `pnpm --filter @app/core typecheck`: passed.
+  - `pnpm --filter @app/web typecheck`: passed.
+  - HTTP smoke: `/leads` returned 200 and rendered both `Create lead` and `Telegram intake`.
+
+- OpenAI assistant runtime:
+  - Added an OpenAI provider for assistant submissions using JSON action plans.
+  - Web assistant submission now requires `OPENAI_API_KEY`; it no longer silently falls back to the deterministic stub in runtime.
+  - OpenAI `create_lead` plans are converted into the existing confirmation preview, so confirmed actions still execute through the existing DB-backed lead creation path.
+  - `.env.example` and `docs/ENV_SETUP.md` now mark OpenAI as an active assistant runtime requirement.
+  - Real OpenAI smoke with the configured local key returned `create_lead` and `awaiting_confirmation`.
+  - `pnpm --filter @app/assistant test`: 18 files, 56 tests passed.
+  - `pnpm --filter @app/assistant typecheck`: passed.
+  - `pnpm --filter @app/web typecheck`: passed.
+
+- Environment and object storage:
+  - Web startup now loads repository root `.env` without overriding values supplied by the process or production host.
+  - Added an object storage adapter with `local` and S3-compatible modes; Cloudflare R2 is supported via `S3_ENDPOINT`, bucket, region, access key, and secret key.
+  - Template DOCX uploads now write the physical file to configured object storage before storing attachment metadata in Postgres.
+  - `.env.example` and `docs/ENV_SETUP.md` now include `S3_ENDPOINT` and Cloudflare R2 setup guidance.
+  - `pnpm --filter @app/core test`: 15 files, 43 tests passed.
+  - `pnpm --filter @app/web test`: 16 files, 39 tests passed.
+  - `pnpm --filter @app/core typecheck`: passed.
+  - `pnpm --filter @app/web typecheck`: passed.
+
+- Honorar table and cold targets:
+  - Price table schema now stores BGF range, approximate Wohnfläche, LP3 net, LP4 net, total net, MwSt 19%, and total gross.
+  - Added `parseHonorartabelleTsv` for paste/file replacement of the 2026 honorar table.
+  - Extended cold target import parsing for TSV/CSV with `target_id`, `client_id`, `fit_score`, and `priority`.
+  - Demo seed now loads 31 honorar rows and 11 researched cold targets into `workspace-demo`.
+  - `/settings/price-table` reads the DB table and can replace it from pasted TSV or uploaded CSV/TSV/TXT.
+  - `/outreach` reads DB cold targets and can replace them from pasted TSV/CSV or uploaded CSV/TSV/TXT.
+  - Migration `20260521162000_price_table_details` applied locally; `pnpm db:status`: database schema is up to date.
+  - `pnpm db:seed`: completed successfully.
+  - Local DB counts: 31 price rows, 11 cold targets.
+  - HTTP smoke confirmed `/settings/price-table` renders `HONORARTABELLE 2026`, `8.035 EUR`, `250-254`, and `/outreach` renders `Projektbau Chiemgau` through `T-2026-011`.
+  - `pnpm --filter @app/core test`: 14 files, 39 tests passed.
+  - `pnpm --filter @app/db test`: 7 files, 20 tests passed.
+  - `pnpm --filter @app/web test`: 14 files, 34 tests passed.
+  - `pnpm --filter @app/core typecheck`: passed.
+  - `pnpm --filter @app/db typecheck`: passed.
+  - `pnpm --filter @app/web typecheck`: passed.
+
+- DB-backed CRM list states:
+  - Clients, Leads, and Projects pages now query Postgres for the current workspace instead of showing early placeholder text.
+  - Empty completed lookups show explicit messages: `No clients found yet.`, `No leads found yet.`, `No projects found yet.`
+  - Demo seed data now uses stable IDs matching the local demo session: `workspace-demo` and `user-demo`.
+  - `pnpm db:seed`: completed successfully.
+  - Local demo DB counts for `workspace-demo`: 2 clients, 2 leads, 1 project.
+  - HTTP smoke confirmed `/clients`, `/leads`, and `/projects` render seeded records.
+  - `pnpm --filter @app/web test`: 14 files, 34 tests passed.
+  - `pnpm --filter @app/db test`: 7 files, 19 tests passed.
+  - `pnpm --filter @app/web typecheck`: passed.
+  - `pnpm --filter @app/db typecheck`: passed.
+
+- Environment setup:
+  - `.env.example` now lists the required DB variable plus prepared placeholders for app URL, auth/session, LLM providers, email, file storage, and optional integrations.
+  - `docs/ENV_SETUP.md` explains where to put local keys, where production variables belong, and which variables are currently read by the app.
+  - `pnpm --filter @app/web typecheck`: passed.
+  - HTTP smoke: `/` returned 200.
+
+- Navigation loading UX:
+  - App sidebar now uses client-side `Link` navigation and immediately marks the clicked pending route as visually active.
+  - Pending routes show a pulsing dot in the nav item; the previous bottom loading text under the nav was removed.
+  - Main page content immediately switches to a target-route preview shell, then dims and blurs while the route transition is pending.
+  - Separate visible route loader/skeleton overlays were removed; the app relies on active nav state, the pulsing nav dot, and blurred pending content.
+  - Route group `loading.tsx` intentionally returns `null` so app-page streaming/loading states do not add another loader.
+  - `pnpm --filter @app/web test -- components/app-transition.test.ts components/app-navigation.test.ts`: 2 files, 7 tests passed.
+  - `pnpm --filter @app/web test`: 15 files, 38 tests passed.
+  - `pnpm --filter @app/web typecheck`: passed.
+  - HTTP smoke: `/clients` returned 200.
+  - Remaining gap: in-app browser automation was unavailable in this session, so the final click-through visual check should be done manually at `http://127.0.0.1:37173`.
+
+- Loop 3 L03 Project Operations deterministic validation:
+  - `packages/core/src/projects/project-template.test.ts`: validates the 12 L03 project phases and decision-log setup task.
+  - `packages/core/src/projects/project-operations.test.ts`: validates project workspace creation, task/checklist updates, decision superseding, file attachments, historical generated documents, and CRM identity.
+  - `apps/web/app/(app)/projects/l03-project-operations-loop.test.ts`: deterministic full loop from project workspace creation to task update, checklist completion, decision supersede, file attachment lifecycle, external links, and preserved CRM identity.
+  - `pnpm --filter @app/core test`: 14 files, 37 tests passed.
+  - `pnpm --filter @app/web test`: 13 files, 29 tests passed.
+  - `pnpm --filter @app/core typecheck`: passed.
+  - `pnpm --filter @app/web typecheck`: passed.
+  - HTTP smoke: `/projects` returned 200.
+  - Remaining gaps: project detail UI with tabs, DB-backed persistence for phases/tasks/checklists/decisions/files, browser-click E2E.
+
+- Loop 2 L02 Bautraeger Cold Outreach deterministic validation:
+  - `packages/core/src/outreach/cold-outreach.test.ts`: CSV import, duplicate/missing-company warnings, 8-touch cadence, persona hook generation, sent-touch advancement, outcome rules, conversion to Client + Lead and inactive target history.
+  - `apps/web/app/(app)/outreach/l02-cold-outreach-loop.test.ts`: deterministic full loop from CSV row to cadence, sent touch, interested outcome, conversion records, and archived target update.
+  - `pnpm --filter @app/core test`: 13 files, 33 tests passed.
+  - `pnpm --filter @app/web test`: 12 files, 28 tests passed.
+  - `pnpm --filter @app/core typecheck`: passed.
+  - `pnpm --filter @app/web typecheck`: passed.
+  - HTTP smoke: `/outreach` returned 200.
+  - Remaining gaps: CSV import UI, DB-backed ColdTarget/OutreachTouch persistence flow, browser-click E2E.
 
 - Real local DB runtime:
   - `docker compose up -d postgres`: local Postgres started as `ai-crm-postgres`.
@@ -206,7 +315,8 @@ Previous checkpoint verification:
 
 ## Next Blocks
 
-- [ ] Loop 2 L02 Bautraeger Cold Outreach validation test cases
+- [ ] Loop 3 L03 Project Operations UI and DB persistence
+- [ ] Loop 2 L02 Bautraeger Cold Outreach UI and DB persistence
 - [ ] R4 L01 KP sent status action
 
 ## Verification Rhythm

@@ -5,7 +5,7 @@ import {
   createAuditReviewSummary,
   createPlatformInboxSummary,
   createAssistantPersistenceDraft,
-  createAssistantSubmissionResult,
+  createOpenAIAssistantSubmissionResult,
   createPlatformFeedbackBulkUpdatePlan,
   createPlatformFeedbackCsv,
   executeAssistantAction,
@@ -29,7 +29,10 @@ export type SubmitAssistantMessageInput = {
 };
 
 export async function submitAssistantMessageAction(input: SubmitAssistantMessageInput) {
-  const result = createAssistantSubmissionResult(input);
+  const result = await createOpenAIAssistantSubmissionResult(input, {
+    apiKey: getRequiredOpenAiApiKey(),
+    model: process.env.OPENAI_MODEL?.trim() || "gpt-4.1-mini"
+  });
   const persistenceDraft = createAssistantPersistenceDraft(result, {
     threadId: input.threadId,
     messageId: input.messageId
@@ -54,6 +57,16 @@ export async function submitAssistantMessageAction(input: SubmitAssistantMessage
       actionCount: actions.length
     }
   };
+}
+
+function getRequiredOpenAiApiKey(): string {
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+
+  if (!apiKey) {
+    throw new Error("OPENAI_API_KEY is required for the assistant runtime.");
+  }
+
+  return apiKey;
 }
 
 export async function listAssistantWorkspaceMemoryAction(workspaceId: string) {
