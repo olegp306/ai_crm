@@ -8,10 +8,21 @@ export default async function LeadsPage() {
   const leads = await listLeadRows(session.workspaceId);
 
   return (
-    <section className="grid gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold">Leads</h1>
-        <p className="text-sm text-muted-foreground">Inbound and converted opportunities.</p>
+    <section className="grid gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">L01 · Lead Intake</p>
+          <h1 className="mt-1 text-2xl font-semibold">Leads</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Inbound and converted opportunities, from raw assistant intake to KP draft and follow-up.
+          </p>
+        </div>
+        <a
+          href="/leads/intake-preview"
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm"
+        >
+          Open intake preview
+        </a>
       </div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
         <form action={createManualLeadAction} className="grid gap-3 rounded-lg border border-border bg-white p-4">
@@ -88,5 +99,41 @@ export default async function LeadsPage() {
         Open intake preview
       </a>
     </section>
+  );
+}
+
+function MetricCard({ label, value, helper }: { label: string; value: number; helper: string }) {
+  return (
+    <article className="rounded-lg border border-border bg-white p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{helper}</p>
+    </article>
+  );
+}
+
+function LeadCard({
+  lead
+}: {
+  lead: {
+    leadId: string;
+    rawInput: string;
+    status: string;
+    sourceLabel: string;
+  };
+}) {
+  return (
+    <article className="grid gap-2 rounded-lg border border-border bg-white p-3 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold text-foreground">{lead.leadId}</p>
+        <span className="rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">{lead.sourceLabel}</span>
+      </div>
+      <p className="line-clamp-3 text-sm text-muted-foreground">{lead.rawInput}</p>
+      <div className="flex flex-wrap gap-2">
+        <span className="rounded-md bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground">
+          {lead.status}
+        </span>
+      </div>
+    </article>
   );
 }
