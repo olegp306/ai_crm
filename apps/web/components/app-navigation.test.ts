@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getAppNavigationItems } from "./app-navigation";
+import { getAppNavigationItems, getNavigationDisplayHref, getNavigationPendingLabel } from "./app-navigation";
 
 describe("getAppNavigationItems", () => {
   it("covers the first-card workspace shell routes in order", () => {
@@ -13,5 +13,13 @@ describe("getAppNavigationItems", () => {
       { href: "/assistant/preview", label: "Assistant" },
       { href: "/settings", label: "Settings" }
     ]);
+  });
+
+  it("formats a visible loading label for route transitions", () => {
+    expect(getNavigationPendingLabel("Clients")).toBe("Loading Clients...");
+  });
+
+  it("uses the pending route as the visual active route during navigation", () => {
+    expect(getNavigationDisplayHref("/today", "/clients")).toBe("/clients");
   });
 });

@@ -8,5 +8,8 @@ export * from "./ids/business-id";
 export * from "./leads/missing-data";
 export * from "./leads/standard-classifier";
 export * from "./lead-intake/due-followups";
+export * from "./lead-intake/intake-draft";
+export * from "./outreach/cold-outreach";
 export * from "./pricing/price-table";
 export * from "./projects/project-template";
+export * from "./projects/project-operations";

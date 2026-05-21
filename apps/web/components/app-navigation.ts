@@ -20,3 +20,11 @@ export function getAppNavigationItems(locale: SupportedLocale = "en") {
     label: dictionary.navigation[item.key]
   }));
 }
+
+export function getNavigationPendingLabel(label: string): string {
+  return `Loading ${label}...`;
+}
+
+export function getNavigationDisplayHref(pathname: string, pendingHref: string | null): string {
+  return pendingHref ?? pathname;
+}

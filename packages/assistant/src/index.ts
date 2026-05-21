@@ -9,6 +9,7 @@ export * from "./context";
 export * from "./feedback-item";
 export * from "./feedback-triage";
 export * from "./memory-repository";
+export * from "./openai-provider";
 export * from "./persistence";
 export * from "./platform-inbox";
 export * from "./permission-blocked";
