@@ -305,7 +305,11 @@ model PriceTableRow {
   workspaceId String
   bgfFromM2   Int
   bgfToM2     Int
+  wohnflaecheApprox String?
+  lp3NetEur   Decimal?
+  lp4NetEur   Decimal?
   netEur      Decimal
+  mwst19Eur   Decimal?
   grossEur    Decimal
   isActive    Boolean @default(true)
   createdAt   DateTime @default(now())

@@ -1,4 +1,5 @@
-import { getNextBusinessId } from "@app/core";
+import { getNextBusinessId, parseColdTargetCsv, parseHonorartabelleTsv } from "@app/core";
+import { demoColdTargetsTsv, demoHonorartabelle2026Tsv } from "./demo-import-data";
 
 export type DemoSeedData = ReturnType<typeof createDemoSeedData>;
 
@@ -23,21 +24,30 @@ export function createDemoSeedData(now = new Date()) {
     return id;
   };
 
+  const priceTablePreview = parseHonorartabelleTsv(demoHonorartabelle2026Tsv);
+  const coldTargetPreview = parseColdTargetCsv(demoColdTargetsTsv);
+
+  if (priceTablePreview.warnings.length > 0) {
+    throw new Error(`Invalid demo honorar table: ${priceTablePreview.warnings.map((warning) => warning.message).join(", ")}`);
+  }
+  if (coldTargetPreview.warnings.length > 0) {
+    throw new Error(`Invalid demo cold target table: ${coldTargetPreview.warnings.map((warning) => warning.message).join(", ")}`);
+  }
+
   return {
     workspace: {
+      id: "workspace-demo",
       name: "Demo Architecture Studio",
       brandName: "Studio OS Demo",
       primaryColor: "#1c1917"
     },
     owner: {
-      email: "owner@example.com",
+      id: "user-demo",
+      email: "demo-admin@example.com",
       name: "Demo Owner"
     },
-    priceTableRows: [
-      { bgfFromM2: 100, bgfToM2: 149, netEur: "12500", grossEur: "14875" },
-      { bgfFromM2: 150, bgfToM2: 199, netEur: "16500", grossEur: "19635" },
-      { bgfFromM2: 200, bgfToM2: 254, netEur: "21500", grossEur: "25585" }
-    ],
+    priceTableRows: priceTablePreview.rows,
+    coldTargets: coldTargetPreview.rows,
     clients: [
       {
         clientId: nextClientId(),
