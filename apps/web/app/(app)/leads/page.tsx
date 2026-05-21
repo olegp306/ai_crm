@@ -1,11 +1,42 @@
-import { CrmList } from "../crm-list";
-import { listLeadRows } from "../crm-list-store";
+import { prisma } from "@app/db";
 import { getWorkspaceSession } from "../../workspace-session";
-import { createManualLeadAction, createTelegramLeadAction } from "./actions";
+import { createManualLeadAction, createTelegramLeadAction, updateLeadAction } from "./actions";
+import { LeadsTable } from "./leads-table";
+import { createLeadTableRows } from "./lead-table-store";
 
 export default async function LeadsPage() {
   const session = await getWorkspaceSession();
-  const leads = await listLeadRows(session.workspaceId);
+  const leadRecords = await prisma.lead.findMany({
+    where: { workspaceId: session.workspaceId, archivedAt: null },
+    orderBy: [{ createdDate: "desc" }, { leadId: "asc" }],
+    select: {
+      id: true,
+      leadId: true,
+      clientRecordId: true,
+      createdDate: true,
+      temperature: true,
+      requestType: true,
+      urgency: true,
+      budgetEur: true,
+      desiredStart: true,
+      desiredMoveIn: true,
+      bgfM2: true,
+      wohnflaecheM2: true,
+      projectAddress: true,
+      isStandard: true,
+      status: true,
+      rawInput: true,
+      missingData: true,
+      kpGeneratedDocumentId: true,
+      kpSentDate: true,
+      followup1Date: true,
+      followupStatus: true,
+      outcome: true,
+      outcomeReason: true,
+      projectRecordId: true
+    }
+  });
+  const leadRows = createLeadTableRows(leadRecords);
 
   return (
     <section className="grid gap-5">
@@ -94,10 +125,7 @@ export default async function LeadsPage() {
           </button>
         </form>
       </div>
-      <CrmList kind="leads" rows={leads} />
-      <a href="/leads/intake-preview" className="w-fit rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
-        Open intake preview
-      </a>
+      <LeadsTable rows={leadRows} updateLeadAction={updateLeadAction} />
     </section>
   );
 }

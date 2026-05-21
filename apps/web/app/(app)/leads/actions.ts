@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createLeadIntakeDraft, createTelegramLeadIntakeDraft } from "@app/core";
+import { prisma } from "@app/db";
 import { getWorkspaceSession } from "../../workspace-session";
 import { createLeadFromIntakeDraft } from "./lead-intake-store";
 
@@ -42,6 +43,39 @@ export async function createTelegramLeadAction(formData: FormData): Promise<void
   revalidatePath("/leads");
 }
 
+export async function updateLeadAction(formData: FormData): Promise<void> {
+  const session = await getWorkspaceSession();
+  const id = getRequiredFormValue(formData, "id");
+
+  await prisma.lead.update({
+    where: { id, workspaceId: session.workspaceId },
+    data: {
+      clientRecordId: getOptionalFormValue(formData, "clientRecordId"),
+      temperature: getOptionalFormValue(formData, "temperature"),
+      requestType: getOptionalFormValue(formData, "requestType"),
+      urgency: getOptionalFormValue(formData, "urgency"),
+      budgetEur: getOptionalDecimalFormValue(formData, "budgetEur"),
+      desiredStart: getOptionalDateFormValue(formData, "desiredStart"),
+      desiredMoveIn: getOptionalDateFormValue(formData, "desiredMoveIn"),
+      bgfM2: getOptionalDecimalFormValue(formData, "bgfM2"),
+      wohnflaecheM2: getOptionalDecimalFormValue(formData, "wohnflaecheM2"),
+      projectAddress: getOptionalFormValue(formData, "projectAddress"),
+      isStandard: getOptionalBooleanFormValue(formData, "isStandard"),
+      status: getRequiredFormValue(formData, "status"),
+      rawInput: getOptionalFormValue(formData, "rawInput"),
+      missingData: parseMissingData(getOptionalFormValue(formData, "missingData")),
+      kpGeneratedDocumentId: getOptionalFormValue(formData, "kpGeneratedDocumentId"),
+      kpSentDate: getOptionalDateFormValue(formData, "kpSentDate"),
+      followup1Date: getOptionalDateFormValue(formData, "followup1Date"),
+      followupStatus: getOptionalFormValue(formData, "followupStatus"),
+      outcome: getOptionalFormValue(formData, "outcome"),
+      outcomeReason: getOptionalFormValue(formData, "outcomeReason"),
+      projectRecordId: getOptionalFormValue(formData, "projectRecordId")
+    }
+  });
+  revalidatePath("/leads");
+}
+
 function getOptionalFormValue(formData: FormData, key: string): string | null {
   const value = formData.get(key);
   return typeof value === "string" && value.trim() ? value.trim() : null;
@@ -54,4 +88,29 @@ function getRequiredFormValue(formData: FormData, key: string): string {
   }
 
   return value;
+}
+
+function getOptionalDecimalFormValue(formData: FormData, key: string): string | null {
+  const value = getOptionalFormValue(formData, key);
+  return value;
+}
+
+function getOptionalDateFormValue(formData: FormData, key: string): Date | null {
+  const value = getOptionalFormValue(formData, key);
+  return value ? new Date(`${value}T00:00:00.000Z`) : null;
+}
+
+function getOptionalBooleanFormValue(formData: FormData, key: string): boolean | null {
+  const value = getOptionalFormValue(formData, key);
+  if (value === "yes") return true;
+  if (value === "no") return false;
+  return null;
+}
+
+function parseMissingData(value: string | null): string[] {
+  if (!value) return [];
+  return value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
